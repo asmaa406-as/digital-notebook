@@ -13,6 +13,7 @@ import './styles/base.css'
 import './styles/layout.css'
 import './styles/paper.css'
 import './styles/forms.css'
+import './styles/notebook.css'
 
 import App from './App.jsx'
 

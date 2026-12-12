@@ -9,6 +9,7 @@ Work in progress, built milestone by milestone.
 
 - [x] Milestone 1: project foundation (app shell, paper design system, PWA setup)
 - [x] Milestone 2: Supabase backend, email/password auth, row-level security, private image storage
+- [x] Milestone 3: notebook organization (sections and pages: create, rename, color, reorder, delete with confirmation)
 
 ## Tech stack
 
@@ -16,6 +17,14 @@ Work in progress, built milestone by milestone.
 - Supabase (Postgres, Auth, Storage)
 - vite-plugin-pwa (installable app, app shell cached for offline start)
 - Fontsource (Tajawal, Aref Ruqaa)
+
+## Features so far
+
+- Email/password sign up and login, with protected routes.
+- Every new account starts with six default sections (created by a database trigger).
+- Manage sections: add, rename, change color, reorder, delete. Deleting a section also
+  deletes its pages, so every delete asks for confirmation first.
+- Pages inside each section: create, rename, delete.
 
 ## Security model
 

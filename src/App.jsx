@@ -9,6 +9,8 @@ import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import SectionsPage from './pages/SectionsPage.jsx'
+import SectionPage from './pages/SectionPage.jsx'
+import PageView from './pages/PageView.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
@@ -27,6 +29,8 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="sections" element={<SectionsPage />} />
+            <Route path="sections/:sectionId" element={<SectionPage />} />
+            <Route path="pages/:pageId" element={<PageView />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
