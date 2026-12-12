@@ -7,7 +7,7 @@ export default function NotFoundPage() {
     <Paper>
       <h1 className="paper__title">الصفحة مش موجودة</h1>
       <EmptyState title="٤٠٤">
-        الصفحة اللي بتدوري عليها مش موجودة. <Link to="/">ارجعي للرئيسية</Link>
+        الصفحة دي مش موجودة. <Link to="/">العودة للرئيسية</Link>
       </EmptyState>
     </Paper>
   )
