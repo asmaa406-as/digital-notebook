@@ -1,0 +1,69 @@
+/* A ruled notebook sheet. Margin line on the right, as in Arabic notebooks. */
+.paper {
+  position: relative;
+  max-width: 720px;
+  margin-inline: auto;
+  min-height: 60dvh;
+  padding: var(--line-h) var(--space-5) var(--line-h) var(--space-4);
+  padding-inline-start: 3.25rem; /* room for the margin line */
+  background-color: var(--paper);
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--line-h) - 1px),
+    var(--rule) calc(var(--line-h) - 1px)
+  );
+  background-size: 100% var(--line-h);
+  background-position: 0 var(--line-h);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-paper);
+}
+
+.paper::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2.5rem;
+  width: 2px;
+  background: var(--margin-line);
+  opacity: 0.7;
+}
+
+.paper__title {
+  font-size: 1.75rem;
+  line-height: calc(var(--line-h) * 1.5);
+  margin-bottom: calc(var(--line-h) * 0.5);
+}
+
+.paper p + p {
+  margin-top: var(--line-h);
+}
+
+/* Decorative colored dividers along the top edge of the sheet */
+.dividers {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--space-5);
+  display: flex;
+  gap: var(--space-1);
+  transform: translateY(-50%);
+}
+
+.dividers__tab {
+  width: 28px;
+  height: 14px;
+  border-radius: 6px 6px 0 0;
+}
+
+.empty {
+  text-align: center;
+  padding-block: var(--line-h);
+}
+
+.empty__title {
+  font-size: 1.3rem;
+  line-height: calc(var(--line-h) * 1.5);
+}
+
+.empty__text {
+  color: var(--ink-soft);
+}

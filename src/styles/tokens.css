@@ -1,0 +1,38 @@
+:root {
+  /* Brand + surfaces */
+  --brand: #2c4a3a;
+  --brand-contrast: #ffffff;
+  --desk: #e9e1cb;
+  --paper: #fbf6e9;
+  --ink: #2b2a26;
+  --ink-soft: #6b675c;
+  --rule: #e3dcc7;
+  --margin-line: #d98b86;
+
+  /* Default section colors (dividers) */
+  --c-learning: #4a7fb5;
+  --c-notes: #e2a93b;
+  --c-fitness: #c8553d;
+  --c-places: #3f8f6b;
+  --c-goals: #8a5bb0;
+  --c-lists: #d9739a;
+
+  /* Typography */
+  --font-ui: 'Tajawal', system-ui, sans-serif;
+  --font-hand: 'Aref Ruqaa', 'Tajawal', serif;
+  --text-base: 1.0625rem;
+  --line-h: 2rem; /* ruled line height; body text sits on the lines */
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Shape */
+  --radius: 10px;
+  --shadow-paper: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.08);
+  --tap: 44px; /* minimum touch target */
+}
