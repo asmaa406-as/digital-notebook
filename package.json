@@ -7,12 +7,17 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/saveController.test.mjs tests/content.test.mjs tests/urlUtils.test.mjs tests/imageType.test.mjs"
   },
   "dependencies": {
     "@fontsource/aref-ruqaa": "^5.3.1",
     "@fontsource/tajawal": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "dompurify": "^3.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

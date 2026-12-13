@@ -6,6 +6,7 @@ export default function ConfirmDialog({
   message,
   confirmLabel = 'أيوه، احذف',
   cancelLabel = 'لا، إلغاء',
+  busyLabel = 'جاري الحذف…',
   busy = false,
   error = '',
   onConfirm,
@@ -50,7 +51,7 @@ export default function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
         >
-          {busy ? 'جاري الحذف…' : confirmLabel}
+          {busy ? busyLabel : confirmLabel}
         </button>
         <button
           ref={cancelRef}

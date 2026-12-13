@@ -1,0 +1,35 @@
+import DOMPurify from 'dompurify'
+import { safeHttpUrl } from './urlUtils.js'
+
+// Rich text is stored as HTML. It is sanitized every time it is rendered,
+// because stored data can never be assumed to be clean.
+const CONFIG = {
+  ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'b', 'i', 'h2', 'h3', 'ul', 'ol', 'li', 'a'],
+  ALLOWED_ATTR: ['href'],
+  ALLOW_DATA_ATTR: false,
+  ALLOWED_URI_REGEXP: /^https?:/i,
+}
+
+let hookInstalled = false
+
+function installHook() {
+  if (hookInstalled) return
+  hookInstalled = true
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName !== 'A') return
+    const href = node.getAttribute('href')
+    const safe = href ? safeHttpUrl(href, { allowBare: false }) : null
+    if (!safe) {
+      node.removeAttribute('href')
+      return
+    }
+    node.setAttribute('href', safe)
+    node.setAttribute('target', '_blank')
+    node.setAttribute('rel', 'noopener noreferrer')
+  })
+}
+
+export function sanitizeRichText(html) {
+  installHook()
+  return DOMPurify.sanitize(typeof html === 'string' ? html : '', CONFIG)
+}

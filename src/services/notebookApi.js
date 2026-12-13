@@ -74,7 +74,7 @@ export function listPages(sectionId) {
 export function getPage(id) {
   return supabase
     .from('pages')
-    .select('id, title, section_id')
+    .select('id, title, section_id, content, updated_at')
     .eq('id', id)
     .maybeSingle()
 }
@@ -94,6 +94,18 @@ export function updatePageTitle(id, title) {
     .eq('id', id)
     .select('id')
     .single()
+}
+
+// Saves page content. When expectedUpdatedAt is given, the update only applies if the
+// page has not been changed since then (so another tab or device is never overwritten).
+// Resolves to { ok, updatedAt } | { conflict } | { error }.
+export async function updatePageContent(id, content, expectedUpdatedAt) {
+  let query = supabase.from('pages').update({ content }).eq('id', id)
+  if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt)
+  const { data, error } = await query.select('updated_at').maybeSingle()
+  if (error) return { error }
+  if (!data) return { conflict: true } // no row matched: changed or deleted elsewhere
+  return { ok: true, updatedAt: data.updated_at }
 }
 
 export function deletePage(id) {

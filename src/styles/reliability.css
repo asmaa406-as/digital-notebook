@@ -1,0 +1,85 @@
+/* Save status colors */
+.savebar__status--saved {
+  color: var(--brand);
+}
+
+.savebar__status--error,
+.savebar__status--invalid,
+.savebar__status--conflict {
+  color: #a32d1f;
+}
+
+.savebar__status--offline {
+  color: #8a5a00;
+}
+
+.savebar__note {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* Offline banner */
+.offline-banner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: #fff3d6;
+  border: 1px solid #e2a93b;
+  border-radius: var(--radius);
+  color: #5c4310;
+  line-height: 1.5;
+}
+
+.dialog__actions--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Bigger tap area around checkboxes */
+.check-hit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.shell__main {
+  padding-block-end: var(--space-6);
+}
+
+/* Phones: give the writing area more room */
+@media (max-width: 480px) {
+  .shell__main {
+    padding: var(--space-2) var(--space-2) var(--space-6);
+  }
+
+  .paper {
+    padding-inline-end: var(--space-3);
+    padding-inline-start: 2.5rem;
+  }
+
+  .paper::before {
+    inset-inline-start: 1.75rem;
+  }
+
+  .block {
+    padding: var(--space-2);
+  }
+
+  .savebar {
+    padding: var(--space-2);
+  }
+
+  .tool {
+    padding-inline: var(--space-2);
+  }
+
+  .dialog {
+    max-width: 94vw;
+    padding: var(--space-4);
+  }
+}
