@@ -3,18 +3,9 @@ import { useBlocker } from 'react-router-dom'
 import { useAuth } from '../services/auth-context.js'
 import { updatePageContent } from '../services/notebookApi.js'
 import { removeImages } from '../services/imageUpload.js'
-import { createSaveController } from '../services/saveController.js'
+import { createPageSession } from '../services/pageSession.js'
 import { useOnlineStatus } from '../services/useOnlineStatus.js'
-import {
-  BLOCK_LABELS,
-  CONTENT_VERSION,
-  LIMITS,
-  computeImageCleanup,
-  contentForSave,
-  createBlock,
-  imagePaths,
-  validateContent,
-} from '../services/content.js'
+import { BLOCK_LABELS, CONTENT_VERSION, LIMITS, createBlock } from '../services/content.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ConflictDialog from './ConflictDialog.jsx'
 import SaveStatus from './SaveStatus.jsx'
@@ -78,53 +69,20 @@ export default function PageEditor({
   const [reloadError, setReloadError] = useState('')
 
   const blocksRef = useRef(initialContent.blocks)
-  const latestRef = useRef(initialContent) // what the editor shows right now
-  const savedRef = useRef(initialContent) // last content the database confirmed
-  const updatedAtRef = useRef(initialUpdatedAt) // version of the page we started from
-  const uploadsRef = useRef(new Set()) // images uploaded here and not stored yet
 
-  const [controller] = useState(() =>
-    createSaveController({
+  // The save logic lives in a plain object (see services/pageSession.js).
+  const [session] = useState(() =>
+    createPageSession({
+      pageId,
+      initialContent,
+      initialUpdatedAt,
+      updatePageContent,
+      removeImages,
       online: typeof navigator === 'undefined' ? true : navigator.onLine,
       onStatus: setSaveState,
-      save: async (content, { force }) => {
-        // Empty placeholder blocks stay in the editor but are not stored yet.
-        const { content: toSave, skipped } = contentForSave(content)
-        const note = skipped > 0 ? 'فيه بلوك فاضي لسه مش محفوظ.' : ''
-
-        const problem = validateContent(toSave)
-        if (problem) return { invalid: true, message: problem }
-
-        // Same as what the database already confirmed: nothing to send.
-        if (JSON.stringify(toSave) === JSON.stringify(savedRef.current)) {
-          return { ok: true, note }
-        }
-
-        const result = await updatePageContent(
-          pageId,
-          toSave,
-          force ? null : updatedAtRef.current,
-        )
-        if (result.conflict) return { conflict: true }
-        if (!result.ok) return { error: true }
-
-        updatedAtRef.current = result.updatedAt
-
-        // Delete images nobody uses any more, but never one the editor still wants.
-        const { remove, keepTracking } = computeImageCleanup({
-          previouslySaved: savedRef.current,
-          uploads: uploadsRef.current,
-          saved: toSave,
-          latest: latestRef.current,
-        })
-        if (remove.length) removeImages(remove).catch(() => {})
-        uploadsRef.current = keepTracking
-        savedRef.current = toSave
-
-        return { ok: true, note }
-      },
     }),
   )
+  const controller = session.controller
 
   useEffect(() => {
     controller.setOnline(online)
@@ -158,13 +116,6 @@ export default function PageEditor({
     return () => window.removeEventListener('beforeunload', warn)
   }, [saveState.unsaved])
 
-  function discardUnsavedUploads() {
-    const keep = imagePaths(savedRef.current)
-    const orphans = [...uploadsRef.current].filter((p) => !keep.has(p))
-    if (orphans.length) removeImages(orphans).catch(() => {})
-    uploadsRef.current = new Set()
-  }
-
   // Leaving to another page inside the app: save first, ask only if that fails.
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -193,8 +144,7 @@ export default function PageEditor({
     blocksRef.current = next
     setBlocks(next)
     const content = { version: CONTENT_VERSION, blocks: next }
-    latestRef.current = content
-    controller.change(content)
+    session.change(content)
   }
 
   function updateBlock(id, patch) {
@@ -223,8 +173,8 @@ export default function PageEditor({
   }
 
   function finishExit() {
-    discardUnsavedUploads()
-    onExit({ content: savedRef.current, updatedAt: updatedAtRef.current })
+    session.discardUnsavedUploads()
+    onExit({ content: session.getSaved(), updatedAt: session.getUpdatedAt() })
   }
 
   async function handleExit() {
@@ -240,7 +190,7 @@ export default function PageEditor({
 
   function confirmLeave() {
     if (leave === 'blocker') {
-      discardUnsavedUploads()
+      session.discardUnsavedUploads()
       setLeave(null)
       if (blocker.state === 'blocked') blocker.proceed()
     } else {
@@ -263,7 +213,7 @@ export default function PageEditor({
       setReloading(false)
       return
     }
-    discardUnsavedUploads()
+    session.discardUnsavedUploads()
   }
 
   const { status } = saveState
@@ -310,7 +260,7 @@ export default function PageEditor({
             block={block}
             userId={user.id}
             onChange={(patch) => updateBlock(block.id, patch)}
-            onUploaded={(path) => uploadsRef.current.add(path)}
+            onUploaded={(path) => session.registerUpload(path)}
           />
         </BlockFrame>
       ))}

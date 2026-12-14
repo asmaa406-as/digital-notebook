@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getImageUrl } from '../../services/imageUpload.js'
 
 // Shows an image from the private bucket through a signed URL.
 export default function ImageView({ path, caption }) {
   const [state, setState] = useState({ status: 'loading', url: '' })
-
-  const load = useCallback(async () => {
-    const url = await getImageUrl(path)
-    setState(url ? { status: 'ready', url } : { status: 'error', url: '' })
-  }, [path])
+  const [attempt, setAttempt] = useState(0) // bumped by "try again"
 
   useEffect(() => {
+    let ignore = false
+    async function load() {
+      const url = await getImageUrl(path)
+      if (!ignore) setState(url ? { status: 'ready', url } : { status: 'error', url: '' })
+    }
     load()
-  }, [load])
+    return () => {
+      ignore = true
+    }
+  }, [path, attempt])
 
   function retry() {
     setState({ status: 'loading', url: '' })
-    load()
+    setAttempt((n) => n + 1)
   }
 
   if (state.status === 'loading') {

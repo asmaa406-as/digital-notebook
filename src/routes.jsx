@@ -1,5 +1,5 @@
-import { Outlet, createBrowserRouter } from 'react-router-dom'
-import AuthProvider from './components/AuthProvider.jsx'
+import { createBrowserRouter } from 'react-router-dom'
+import RootLayout from './components/RootLayout.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AppShell from './components/AppShell.jsx'
@@ -13,17 +13,9 @@ import PageView from './pages/PageView.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
-function Root() {
-  return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
-  )
-}
-
 export const router = createBrowserRouter([
   {
-    element: <Root />,
+    element: <RootLayout />,
     errorElement: <ErrorScreen />,
     children: [
       {

@@ -1,5 +1,14 @@
 export const MAX_URL_LENGTH = 2048
 
+// Whitespace and control characters (code points 0-31 and 127) never belong inside a URL.
+function hasForbiddenChars(text) {
+  for (const char of text) {
+    const code = char.codePointAt(0)
+    if (code <= 0x1f || code === 0x7f || /\s/.test(char)) return true
+  }
+  return false
+}
+
 // Returns a normalized absolute http(s) URL, or null if the input is not safe.
 // allowBare: accept "example.com" and turn it into "https://example.com".
 // Anything with another scheme (javascript:, data:, file:, ...) is rejected.
@@ -7,8 +16,7 @@ export function safeHttpUrl(input, { allowBare = true } = {}) {
   if (typeof input !== 'string') return null
   const trimmed = input.trim()
   if (!trimmed || trimmed.length > MAX_URL_LENGTH) return null
-  // no whitespace or control characters anywhere inside the URL
-  if (/[\u0000-\u001f\u007f\s]/.test(trimmed)) return null
+  if (hasForbiddenChars(trimmed)) return null
 
   const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
   if (!hasScheme && !allowBare) return null

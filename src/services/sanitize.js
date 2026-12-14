@@ -10,26 +10,29 @@ const CONFIG = {
   ALLOWED_URI_REGEXP: /^https?:/i,
 }
 
-let hookInstalled = false
+function hardenLinks(node) {
+  if (node.tagName !== 'A') return
+  const href = node.getAttribute('href')
+  const safe = href ? safeHttpUrl(href, { allowBare: false }) : null
+  if (!safe) {
+    node.removeAttribute('href')
+    return
+  }
+  node.setAttribute('href', safe)
+  node.setAttribute('target', '_blank')
+  node.setAttribute('rel', 'noopener noreferrer')
+}
 
-function installHook() {
-  if (hookInstalled) return
-  hookInstalled = true
-  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName !== 'A') return
-    const href = node.getAttribute('href')
-    const safe = href ? safeHttpUrl(href, { allowBare: false }) : null
-    if (!safe) {
-      node.removeAttribute('href')
-      return
+// Takes a DOMPurify instance so tests can give it one that runs in Node (with jsdom).
+export function createSanitizer(purify) {
+  let ready = false
+  return function sanitize(html) {
+    if (!ready) {
+      purify.addHook('afterSanitizeAttributes', hardenLinks)
+      ready = true
     }
-    node.setAttribute('href', safe)
-    node.setAttribute('target', '_blank')
-    node.setAttribute('rel', 'noopener noreferrer')
-  })
+    return purify.sanitize(typeof html === 'string' ? html : '', CONFIG)
+  }
 }
 
-export function sanitizeRichText(html) {
-  installHook()
-  return DOMPurify.sanitize(typeof html === 'string' ? html : '', CONFIG)
-}
+export const sanitizeRichText = createSanitizer(DOMPurify)

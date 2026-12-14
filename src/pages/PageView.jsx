@@ -17,38 +17,43 @@ export default function PageView() {
 
 const EMPTY = { page: null, section: null, content: null, updatedAt: null }
 
+async function fetchPageData(pageId) {
+  const pageRes = await getPage(pageId)
+  if (isInvalidId(pageRes.error) || (!pageRes.error && !pageRes.data)) {
+    return { status: 'notfound', ...EMPTY }
+  }
+  if (pageRes.error) return { status: 'error', ...EMPTY }
+  const sectionRes = await getSection(pageRes.data.section_id)
+  if (sectionRes.error || !sectionRes.data) return { status: 'error', ...EMPTY }
+  return {
+    status: 'ready',
+    page: pageRes.data,
+    section: sectionRes.data,
+    content: normalizeContent(pageRes.data.content),
+    updatedAt: pageRes.data.updated_at,
+  }
+}
+
 function PageContent({ pageId }) {
   const [state, setState] = useState({ status: 'loading', ...EMPTY })
   const [editing, setEditing] = useState(false)
   const [editorKey, setEditorKey] = useState(0)
 
   const load = useCallback(async () => {
-    const pageRes = await getPage(pageId)
-    if (isInvalidId(pageRes.error) || (!pageRes.error && !pageRes.data)) {
-      setState({ status: 'notfound', ...EMPTY })
-      return
-    }
-    if (pageRes.error) {
-      setState({ status: 'error', ...EMPTY })
-      return
-    }
-    const sectionRes = await getSection(pageRes.data.section_id)
-    if (sectionRes.error || !sectionRes.data) {
-      setState({ status: 'error', ...EMPTY })
-      return
-    }
-    setState({
-      status: 'ready',
-      page: pageRes.data,
-      section: sectionRes.data,
-      content: normalizeContent(pageRes.data.content),
-      updatedAt: pageRes.data.updated_at,
-    })
+    setState(await fetchPageData(pageId))
   }, [pageId])
 
   useEffect(() => {
-    load()
-  }, [load])
+    let ignore = false
+    async function run() {
+      const next = await fetchPageData(pageId)
+      if (!ignore) setState(next)
+    }
+    run()
+    return () => {
+      ignore = true
+    }
+  }, [pageId])
 
   function retry() {
     setState({ status: 'loading', ...EMPTY })

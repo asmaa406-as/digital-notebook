@@ -15,6 +15,22 @@ import {
 } from '../services/notebookApi.js'
 import { UNTITLED_PAGE, formatDate } from '../services/format.js'
 
+async function fetchSectionData(sectionId) {
+  const [sectionRes, pagesRes] = await Promise.all([
+    getSection(sectionId),
+    listPages(sectionId),
+  ])
+  if (isInvalidId(sectionRes.error) || (!sectionRes.error && !sectionRes.data)) {
+    return { status: 'notfound', section: null, pages: [] }
+  }
+  if (sectionRes.error || pagesRes.error) return { status: 'error' }
+  return { status: 'ready', section: sectionRes.data, pages: pagesRes.data }
+}
+
+// An error keeps whatever was already on screen; everything else replaces it.
+const applyResult = (prev, result) =>
+  result.status === 'error' ? { ...prev, status: 'error' } : result
+
 // The key resets all state when the user moves from one section to another.
 export default function SectionPage() {
   const { sectionId } = useParams()
@@ -33,24 +49,21 @@ function SectionContent({ sectionId }) {
   const [deleteError, setDeleteError] = useState('')
 
   const refresh = useCallback(async () => {
-    const [sectionRes, pagesRes] = await Promise.all([
-      getSection(sectionId),
-      listPages(sectionId),
-    ])
-    if (isInvalidId(sectionRes.error) || (!sectionRes.error && !sectionRes.data)) {
-      setState({ status: 'notfound', section: null, pages: [] })
-      return
-    }
-    if (sectionRes.error || pagesRes.error) {
-      setState((s) => ({ ...s, status: 'error' }))
-      return
-    }
-    setState({ status: 'ready', section: sectionRes.data, pages: pagesRes.data })
+    const result = await fetchSectionData(sectionId)
+    setState((prev) => applyResult(prev, result))
   }, [sectionId])
 
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    let ignore = false
+    async function load() {
+      const result = await fetchSectionData(sectionId)
+      if (!ignore) setState((prev) => applyResult(prev, result))
+    }
+    load()
+    return () => {
+      ignore = true
+    }
+  }, [sectionId])
 
   function retry() {
     setState((s) => ({ ...s, status: 'loading' }))
