@@ -4,7 +4,7 @@ import Paper from '../components/Paper.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import StatusMessage from '../components/StatusMessage.jsx'
 import PageEditor from '../components/PageEditor.jsx'
-import BlockView from '../components/blocks/BlockView.jsx'
+import PageReader from '../components/PageReader.jsx'
 import { getPage, getSection, isInvalidId } from '../services/notebookApi.js'
 import { normalizeContent } from '../services/content.js'
 import { UNTITLED_PAGE } from '../services/format.js'
@@ -37,7 +37,7 @@ async function fetchPageData(pageId) {
 function PageContent({ pageId }) {
   const [state, setState] = useState({ status: 'loading', ...EMPTY })
   const [editing, setEditing] = useState(false)
-  const [editorKey, setEditorKey] = useState(0)
+  const [bodyKey, setBodyKey] = useState(0) // a new key restarts the reader or editor with fresh content
 
   const load = useCallback(async () => {
     setState(await fetchPageData(pageId))
@@ -75,7 +75,7 @@ function PageContent({ pageId }) {
       content: normalizeContent(res.data.content),
       updatedAt: res.data.updated_at,
     }))
-    setEditorKey((k) => k + 1)
+    setBodyKey((k) => k + 1)
     return true
   }
 
@@ -111,39 +111,30 @@ function PageContent({ pageId }) {
 
       {editing ? (
         <PageEditor
-          key={editorKey}
+          key={bodyKey}
           pageId={page.id}
           initialContent={content}
           initialUpdatedAt={updatedAt}
           onReloadLatest={reloadLatest}
           onExit={({ content: savedContent, updatedAt: savedAt }) => {
             setState((s) => ({ ...s, content: savedContent, updatedAt: savedAt }))
+            setBodyKey((k) => k + 1)
             setEditing(false)
           }}
         />
       ) : (
-        <>
-          <div className="toolbar">
-            <button
-              className="btn btn--primary btn--small"
-              type="button"
-              onClick={() => setEditing(true)}
-            >
-              تعديل المحتوى
-            </button>
-          </div>
-          {content.blocks.length === 0 ? (
-            <EmptyState title="الصفحة فاضية">
-              اضغطي على "تعديل المحتوى" علشان تضيفي نص أو صورة أو رابط.
-            </EmptyState>
-          ) : (
-            content.blocks.map((block) => (
-              <div key={block.id} className="block-view">
-                <BlockView block={block} />
-              </div>
-            ))
-          )}
-        </>
+        <PageReader
+          key={bodyKey}
+          pageId={page.id}
+          initialContent={content}
+          initialUpdatedAt={updatedAt}
+          onReloadLatest={reloadLatest}
+          onEdit={({ content: savedContent, updatedAt: savedAt }) => {
+            setState((s) => ({ ...s, content: savedContent, updatedAt: savedAt }))
+            setBodyKey((k) => k + 1)
+            setEditing(true)
+          }}
+        />
       )}
     </Paper>
   )

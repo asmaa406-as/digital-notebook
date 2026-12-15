@@ -7,6 +7,8 @@
     'header'
     'main'
     'nav';
+  /* room for the fixed bottom bar, so it never covers the end of the page */
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
 }
 
 .shell__header {
@@ -29,10 +31,13 @@
   padding: var(--space-4);
 }
 
+/* Phones: the bar is fixed to the bottom of the screen, always reachable. */
 .nav {
   grid-area: nav;
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   bottom: 0;
+  z-index: 20;
   display: flex;
   background: var(--paper);
   border-top: 1px solid var(--rule);
@@ -41,7 +46,7 @@
 
 .nav__link {
   flex: 1;
-  min-height: 56px;
+  min-height: var(--nav-h);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -61,6 +66,7 @@
 /* Desktop / laptop: sidebar on the reading-start side (right in RTL). */
 @media (min-width: 900px) {
   .shell {
+    padding-bottom: 0;
     grid-template-columns: 240px 1fr;
     grid-template-rows: auto 1fr;
     grid-template-areas:
@@ -71,6 +77,9 @@
   .nav {
     position: sticky;
     top: 0;
+    bottom: auto;
+    inset-inline: auto;
+    z-index: auto;
     align-self: start;
     height: 100dvh;
     flex-direction: column;

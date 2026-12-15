@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useRef, useState } from 'react'
 import { useAuth } from '../services/auth-context.js'
 import { updatePageContent } from '../services/notebookApi.js'
 import { removeImages } from '../services/imageUpload.js'
 import { createPageSession } from '../services/pageSession.js'
-import { useOnlineStatus } from '../services/useOnlineStatus.js'
+import { usePageSessionGuards } from '../services/usePageSessionGuards.js'
 import { BLOCK_LABELS, CONTENT_VERSION, LIMITS, createBlock } from '../services/content.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ConflictDialog from './ConflictDialog.jsx'
@@ -50,7 +49,7 @@ function leaveMessage({ status, message }) {
   }
 }
 
-// Auto-saves through a save controller. Nothing is shown as saved until the database confirms.
+// Auto-saves through a page session. Nothing is shown as saved until the database confirms.
 export default function PageEditor({
   pageId,
   initialContent,
@@ -59,15 +58,13 @@ export default function PageEditor({
   onReloadLatest,
 }) {
   const { user } = useAuth()
-  const online = useOnlineStatus()
   const [blocks, setBlocks] = useState(initialContent.blocks)
   const [saveState, setSaveState] = useState({ status: 'idle', message: '', unsaved: false })
   const [deleting, setDeleting] = useState(null)
-  const [leave, setLeave] = useState(null) // null | 'exit' | 'blocker'
+  const [exitAsking, setExitAsking] = useState(false)
   const [exiting, setExiting] = useState(false)
   const [reloading, setReloading] = useState(false)
   const [reloadError, setReloadError] = useState('')
-
   const blocksRef = useRef(initialContent.blocks)
 
   // The save logic lives in a plain object (see services/pageSession.js).
@@ -83,68 +80,13 @@ export default function PageEditor({
     }),
   )
   const controller = session.controller
-
-  useEffect(() => {
-    controller.setOnline(online)
-  }, [controller, online])
-
-  // Save right away when the tab goes to the background or closes (phones kill tabs).
-  useEffect(() => {
-    function flushIfHidden() {
-      if (document.visibilityState === 'hidden') controller.flush()
-    }
-    function flushNow() {
-      controller.flush()
-    }
-    document.addEventListener('visibilitychange', flushIfHidden)
-    window.addEventListener('pagehide', flushNow)
-    return () => {
-      document.removeEventListener('visibilitychange', flushIfHidden)
-      window.removeEventListener('pagehide', flushNow)
-      controller.dispose()
-    }
-  }, [controller])
-
-  // Browser warning when the tab is closed with unsaved changes.
-  useEffect(() => {
-    if (!saveState.unsaved) return undefined
-    function warn(e) {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [saveState.unsaved])
-
-  // Leaving to another page inside the app: save first, ask only if that fails.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      controller.hasUnsaved() && currentLocation.pathname !== nextLocation.pathname,
-  )
-
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return undefined
-    let cancelled = false
-    controller.flush().then((status) => {
-      if (cancelled) return
-      if (status === 'saved' || status === 'idle') {
-        blocker.proceed()
-      } else {
-        setLeave('blocker')
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocker.state])
+  const guards = usePageSessionGuards(session, saveState)
 
   function applyBlocks(updater) {
     const next = updater(blocksRef.current)
     blocksRef.current = next
     setBlocks(next)
-    const content = { version: CONTENT_VERSION, blocks: next }
-    session.change(content)
+    session.change({ version: CONTENT_VERSION, blocks: next })
   }
 
   function updateBlock(id, patch) {
@@ -184,24 +126,25 @@ export default function PageEditor({
     if (status === 'saved' || status === 'idle') {
       finishExit()
     } else {
-      setLeave('exit')
+      setExitAsking(true)
     }
   }
 
+  // One dialog serves both ways of leaving: the "back to view" button and moving to another page.
+  const leaveOpen = exitAsking || guards.leaveBlocked
+
   function confirmLeave() {
-    if (leave === 'blocker') {
-      session.discardUnsavedUploads()
-      setLeave(null)
-      if (blocker.state === 'blocked') blocker.proceed()
+    if (guards.leaveBlocked) {
+      guards.leave()
     } else {
-      setLeave(null)
+      setExitAsking(false)
       finishExit()
     }
   }
 
   function stayHere() {
-    if (leave === 'blocker' && blocker.state === 'blocked') blocker.reset()
-    setLeave(null)
+    if (guards.leaveBlocked) guards.stay()
+    setExitAsking(false)
   }
 
   async function handleReloadLatest() {
@@ -288,7 +231,7 @@ export default function PageEditor({
         />
       )}
 
-      {leave && (
+      {leaveOpen && (
         <ConfirmDialog
           title="فيه تعديلات لسه ماتحفظتش"
           message={`${leaveMessage(saveState)} لو كمّلتي دلوقتي هتضيع.`}
@@ -299,7 +242,7 @@ export default function PageEditor({
         />
       )}
 
-      {status === 'conflict' && !leave && (
+      {status === 'conflict' && !leaveOpen && (
         <ConflictDialog
           busy={reloading}
           error={reloadError}

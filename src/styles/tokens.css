@@ -35,4 +35,5 @@
   --radius: 10px;
   --shadow-paper: 0 2px 4px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.08);
   --tap: 44px; /* minimum touch target */
+  --nav-h: 56px; /* height of the bottom navigation bar on phones */
 }
